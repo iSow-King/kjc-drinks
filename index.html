@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>KJC Drinks Supply</title>
+<meta name="theme-color" content="#0f4c81">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KJC Drinks">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="config.js"></script>
+
+<style>
+  :root{
+    --brand:#0f4c81; --brand-dark:#0b3a63; --brand-soft:#e7f0f9;
+    --ink:#1b2430; --muted:#6b7684; --line:#e3e7ec; --bg:#f4f6f9; --card:#fff;
+    --ok:#1f8a4c; --ok-soft:#e5f5ec; --low:#c77700; --low-soft:#fff3dc; --out:#c62828; --out-soft:#fde8e8;
+    --in:#1565c0; --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  input,select,textarea{font:inherit;color:inherit}
+  .wrap{max-width:620px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:84px}
+  .hidden{display:none!important}
+
+  /* top bar */
+  .top{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;padding:10px 14px 12px}
+  .top-row{display:flex;align-items:center;gap:10px}
+  .logo{width:36px;height:36px;border-radius:10px;background:#fff;color:var(--brand);font-weight:800;
+    display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.5px;flex:none}
+  .title{flex:1;min-width:0}
+  .title b{display:block;font-size:17px;line-height:1.2}
+  .title small{opacity:.85;font-size:13px}
+  .pill{font-size:12px;font-weight:600;padding:6px 10px;border-radius:99px;background:rgba(255,255,255,.16);white-space:nowrap}
+  .pill.wait{background:#ffcf66;color:#5a3c00}
+  .pill.off{background:rgba(0,0,0,.25)}
+  .icon-btn{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px}
+  .icon-btn:active{background:rgba(255,255,255,.15)}
+  .seg{display:flex;background:rgba(255,255,255,.15);border-radius:12px;padding:3px;margin-top:10px}
+  .seg button{flex:1;padding:9px 6px;border-radius:9px;font-weight:600;color:#fff;font-size:15px}
+  .seg button.on{background:#fff;color:var(--brand)}
+
+  main{padding:14px}
+  h2{font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:18px 2px 8px}
+  h2:first-child{margin-top:4px}
+
+  /* chips + search */
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+  .chip{flex:none;padding:9px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:14px}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .chip .n{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:rgba(0,0,0,.07);font-size:12px;text-align:center}
+  .chip.on .n{background:rgba(255,255,255,.25)}
+  .chip.out:not(.on){color:var(--out);border-color:#f3c1c1}
+  .chip.low:not(.on){color:var(--low);border-color:#f1d9a6}
+  .search{width:100%;margin:10px 0 4px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px}
+
+  /* stock cards */
+  .list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .card{background:var(--card);border-radius:var(--radius);padding:13px 14px;box-shadow:0 1px 2px rgba(16,24,40,.06);border:1px solid var(--line)}
+  .stock{display:flex;align-items:center;gap:12px;border-left:6px solid var(--ok);text-align:left;width:100%}
+  .stock.LOW{border-left-color:var(--low)} .stock.OUT{border-left-color:var(--out)}
+  .stock .nm{flex:1;min-width:0;font-weight:700;font-size:15px}
+  .stock .nm small{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-top:2px}
+  .stock .qty{text-align:right;font-weight:800;font-size:19px;white-space:nowrap}
+  .stock .qty small{font-size:12px;font-weight:600;color:var(--muted)}
+  .badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.4px;padding:3px 8px;border-radius:99px;margin-top:3px}
+  .badge.OK{background:var(--ok-soft);color:var(--ok)} .badge.LOW{background:var(--low-soft);color:var(--low)} .badge.OUT{background:var(--out-soft);color:var(--out)}
+  .alert{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--out-soft);color:#8e1c1c;font-weight:600;margin-bottom:10px}
+  .alert.lowonly{background:var(--low-soft);color:#7a4a00}
+  .empty{text-align:center;color:var(--muted);padding:34px 10px}
+
+  /* today */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 8px;text-align:center}
+  .stat b{display:block;font-size:20px}
+  .stat span{font-size:12px;color:var(--muted);font-weight:600}
+  .stat em{display:block;font-style:normal;font-size:12px;font-weight:700;margin-top:2px}
+  .stat.in b{color:var(--in)} .stat.out b{color:var(--ok)} .stat.brk b{color:var(--out)}
+  .setsum{margin-bottom:10px}
+  .setsum .hd{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px}
+  .setsum .hd b{font-size:16px} .setsum .hd small{color:var(--muted)}
+  .mv{display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+  .mv .nm{font-weight:700}
+  .mv .left{font-weight:800;text-align:right}
+  .mv .nums{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px;font-size:13px;margin-top:4px}
+  .tag{padding:3px 8px;border-radius:8px;background:var(--bg);font-weight:600}
+  .tag.in{color:var(--in)} .tag.out{color:var(--ok)} .tag.brk{color:var(--out)}
+  .daybar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  .daybar input{flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+  .daybar button{padding:11px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:600}
+
+  /* history */
+  .hist{display:flex;gap:12px;align-items:flex-start}
+  .hist .ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+  .ic.delivery{background:#e3eefc} .ic.supply{background:var(--ok-soft)} .ic.broken{background:var(--out-soft)}
+  .hist .bd{flex:1;min-width:0}
+  .hist .t{font-weight:700}
+  .hist .s{color:var(--muted);font-size:13px}
+  .hist .ln{font-size:13px;margin-top:6px;color:#38424f}
+  .hist .tot{font-weight:800;white-space:nowrap}
+  .pending{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#7a4a00;background:var(--low-soft);padding:3px 8px;border-radius:8px}
+  .err{display:block;margin-top:6px;font-size:13px;font-weight:600;color:var(--out)}
+  .link{color:var(--brand);font-weight:700;text-decoration:underline;padding:0 4px}
+
+  /* bottom nav */
+  .nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom)}
+  .nav-in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1.1fr 1fr;align-items:end}
+  .nav button{padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
+  .nav button .i{font-size:22px;line-height:1.1}
+  .nav button.on{color:var(--brand)}
+  .nav .add .i{width:52px;height:52px;margin-top:-22px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;
+    font-size:30px;box-shadow:0 6px 16px rgba(15,76,129,.35)}
+  .nav .add{color:var(--brand)}
+
+  /* forms */
+  .field{margin-bottom:12px}
+  .field label{display:block;font-weight:700;font-size:14px;margin:0 2px 6px}
+  .field input,.field textarea,.field select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #cfd6de;background:#fff;font-size:16px}
+  .field input:focus,.field textarea:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .fixed-set{display:inline-block;padding:10px 14px;border-radius:12px;background:var(--brand-soft);color:var(--brand);font-weight:700}
+  .seg2{display:flex;gap:8px}
+  .seg2 button{flex:1;padding:12px;border-radius:12px;border:1px solid #cfd6de;background:#fff;font-weight:700}
+  .seg2 button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .line{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:8px}
+  .line .lh{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
+  .line .lh b{flex:1;font-size:15px}
+  .line .lh small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  .line .lh small.warn{color:var(--out);font-weight:700}
+  .line .x{width:34px;height:34px;border-radius:10px;background:var(--bg);font-size:18px;color:var(--muted)}
+  .qtys{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .qlabel{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 4px 2px}
+  .stepper{display:flex;align-items:center;border:1px solid #cfd6de;border-radius:12px;overflow:hidden;background:#fff}
+  .stepper button{width:44px;height:46px;font-size:22px;font-weight:700;color:var(--brand);background:var(--brand-soft);flex:none}
+  .stepper input{flex:1;min-width:0;width:100%;text-align:center;border:0;font-size:19px;font-weight:800;padding:0;height:46px;background:#fff}
+  .stepper input:focus{outline:none}
+  .add-line{width:100%;padding:14px;border-radius:var(--radius);border:2px dashed #b7c6d6;color:var(--brand);font-weight:800;background:#fff}
+  .savebar{position:fixed;left:0;right:0;bottom:0;z-index:35;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .savebar .in{max-width:620px;margin:0 auto;display:flex;gap:10px;align-items:center}
+  .savebar .sum{flex:1;font-size:13px;color:var(--muted)} .savebar .sum b{display:block;color:var(--ink);font-size:16px}
+  .btn{padding:14px 18px;border-radius:12px;font-weight:800;font-size:16px}
+  .btn.primary{background:var(--brand);color:#fff} .btn.primary:active{background:var(--brand-dark)}
+  .btn.ghost{background:var(--bg)}
+  .btn.danger{background:var(--out);color:#fff}
+  .btn.block{width:100%}
+  .btn[disabled]{opacity:.5}
+  .formhead{display:flex;align-items:center;gap:8px}
+  .formhead b{font-size:18px}
+
+  /* modal */
+  .shade{position:fixed;inset:0;z-index:50;background:rgba(10,20,30,.45);display:flex;align-items:flex-end;justify-content:center}
+  .sheet{background:#fff;width:100%;max-width:620px;max-height:88vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;
+    padding-bottom:env(safe-area-inset-bottom);animation:up .18s ease-out}
+  @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+  .sheet .sh{padding:16px 16px 8px;display:flex;align-items:center;gap:10px}
+  .sheet .sh b{flex:1;font-size:18px}
+  .sheet .sc{padding:4px 16px 16px;overflow:auto}
+  .sheet .sf{padding:10px 16px 16px;display:flex;gap:10px}
+  .sheet .sf .btn{flex:1}
+  .pick{display:flex;flex-direction:column}
+  .pick button{text-align:left;padding:14px 4px;border-bottom:1px solid var(--line);font-weight:700;display:flex;justify-content:space-between;gap:8px}
+  .pick button small{color:var(--muted);font-weight:600}
+  .pick button.newdrink{color:var(--brand);background:var(--brand-soft);border-radius:12px;border:0;padding:14px 12px;margin:4px 0 6px}
+  .pick button.newdrink small{color:var(--brand);opacity:.8}
+  em.new{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:var(--brand);padding:2px 6px;border-radius:6px;vertical-align:2px}
+  .action{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px;border-radius:14px;border:1px solid var(--line);margin-bottom:10px;background:#fff}
+  .action .ic{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+  .action b{display:block;font-size:16px} .action small{color:var(--muted)}
+  .menu button{display:block;width:100%;text-align:left;padding:15px 4px;border-bottom:1px solid var(--line);font-weight:700}
+  .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+  .kv span{color:var(--muted)} .kv b{text-align:right}
+
+  /* login */
+  .login{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:34px 18px;background:linear-gradient(180deg,var(--brand) 0,var(--brand) 210px,var(--bg) 210px)}
+  .login .brand{color:#fff;text-align:center;margin-bottom:22px}
+  .login .brand .logo{width:58px;height:58px;font-size:18px;border-radius:16px;margin:0 auto 10px}
+  .login .brand b{font-size:22px;display:block} .login .brand small{opacity:.85}
+  .login .box{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:20px;box-shadow:0 8px 30px rgba(16,24,40,.12)}
+  .login h3{margin:0 0 14px;font-size:18px;text-align:center}
+  .who{display:grid;gap:10px}
+  .who button{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;border:1px solid var(--line);text-align:left;font-weight:700;font-size:17px}
+  .who button:active{background:var(--brand-soft)}
+  .avatar{width:42px;height:42px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+  .who small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+  .dots{display:flex;justify-content:center;gap:14px;margin:8px 0 18px}
+  .dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--brand)}
+  .dots i.f{background:var(--brand)}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .pad button{height:62px;border-radius:16px;background:var(--bg);font-size:24px;font-weight:700}
+  .pad button:active{background:var(--brand-soft)}
+  .msg{text-align:center;min-height:22px;color:var(--out);font-weight:600;margin-bottom:6px}
+  .back{color:var(--brand);font-weight:700;margin-bottom:10px;display:inline-block}
+
+  #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;background:#1b2430;color:#fff;padding:12px 16px;border-radius:12px;
+    font-weight:600;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:opacity .2s}
+  .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(0,0,0,.15);border-top-color:var(--brand);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+/* =====================================================================
+   KJC Drinks Supply — phone app (runs inside the Apps Script web app)
+   Entries are saved on the phone first, then sent to the Google Sheet.
+   If the signal drops they wait on the phone and are sent automatically.
+   ===================================================================== */
+
+var LS = {
+  get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+var ME = LS.get('kjc_user', null);
+var st = {
+  token: LS.get('kjc_token', null),
+  user: ME,
+  data: ME ? LS.get('kjc_data_' + ME.name, null) : null,
+  queue: LS.get('kjc_queue', []),
+  online: true, syncing: false, lastRefresh: 0,
+  view: 'stock', set: LS.get('kjc_set', null), filter: 'all', search: '', hist: 'all',
+  form: null, other: null, otherDate: null, busy: false,
+  login: { users: LS.get('kjc_users', []), name: null, pin: '', msg: '' }
+};
+
+/* ---------- server calls ----------
+   Inside Apps Script the page talks through google.script.run.
+   As the installed app (GitHub Pages) it POSTs to the Apps Script web app link set in config.js. */
+var IN_GAS = typeof google !== 'undefined' && !!google.script && !!google.script.run;
+var API_URL = (typeof window.KJC_API === 'string' && /^https:\/\/script\.google(usercontent)?\.com\//.test(window.KJC_API.trim())) ? window.KJC_API.trim() : null;
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  if (IN_GAS) {
+    return new Promise(function (res, rej) {
+      var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
+      r[fn].apply(r, args);
+    });
+  }
+  if (!API_URL) return Promise.reject(new Error('No connection'));
+  var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function () { ctl.abort(); }, 30000) : null;
+  return fetch(API_URL, {
+    method: 'POST', redirect: 'follow', signal: ctl ? ctl.signal : undefined,
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // keeps it a "simple" request (no CORS pre-check)
+    body: JSON.stringify({ fn: fn, args: args })
+  }).then(function (r) {
+    if (!r.ok) throw new Error('Network ' + r.status);
+    return r.json();
+  }).then(function (j) {
+    clearTimeout(timer);
+    if (!j || !j.ok) throw new Error((j && j.error) || 'Server error');
+    return j.result;
+  }, function (e) { clearTimeout(timer); throw e; });
+}
+function errText(e) { return String((e && e.message) || e || 'Error'); }
+function isSession(e) { return /SESSION_EXPIRED/.test(errText(e)); }
+function isInvalid(e) { return /INVALID:/.test(errText(e)); }
+function cleanErr(e) { return errText(e).replace(/^.*INVALID:\s*/, ''); }
+
+/* ---------- helpers ---------- */
+function $(s) { return document.querySelector(s); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function pad2(n) { return ('0' + n).slice(-2); }
+function todayYmd() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function nowHm() { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function niceDate(ymd) {
+  if (!ymd) return '';
+  var t = todayYmd();
+  var y = new Date(); y.setDate(y.getDate() - 1);
+  var yy = y.getFullYear() + '-' + pad2(y.getMonth() + 1) + '-' + pad2(y.getDate());
+  if (ymd === t) return 'Today';
+  if (ymd === yy) return 'Yesterday';
+  var p = ymd.split('-');
+  var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(p[1]) - 1];
+  var dn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()];
+  return dn + ' ' + Number(p[2]) + ' ' + m + ' ' + p[0];
+}
+function newId(prefix) {
+  var r = Math.random().toString(36).slice(2, 8).toUpperCase();
+  return prefix + '-' + todayYmd().replace(/-/g, '') + '-' + r + Date.now().toString(36).slice(-4).toUpperCase();
+}
+function allDrinks() {
+  var list = (st.data && st.data.drinks || []).slice(), have = {};
+  list.forEach(function (d) { have[d.id] = 1; });
+  st.queue.forEach(function (x) {
+    var e = x.entry;
+    if (e.type === 'drink' && !x.error && !have[e.id]) { have[e.id] = 1; list.push({ id: e.id, name: e.name, ppc: e.ppc, low: e.low, pending: true }); }
+  });
+  return list;
+}
+function normName(n) { return String(n || '').trim().replace(/\s+/g, ' ').toUpperCase(); }
+function drink(id) {
+  var d = allDrinks().filter(function (x) { return x.id === id; })[0];
+  return d || { id: id, name: id, ppc: 24, low: 10 };
+}
+function pcsOf(id, crates, pieces) { return (Number(crates) || 0) * drink(id).ppc + (Number(pieces) || 0); }
+/** pieces → "8 crt 17 pcs" */
+function q(pcs, id, short) {
+  var ppc = drink(id).ppc || 24, neg = pcs < 0, a = Math.abs(Math.round(pcs));
+  var c = Math.floor(a / ppc), p = a % ppc, s;
+  if (!c && !p) return '0';
+  s = (c ? c + ' crt' : '') + (c && p ? ' ' : '') + (p ? p + (short ? ' pc' : ' pcs') : '');
+  return (neg ? '−' : '') + s;
+}
+/** add up several drinks: each drink's pieces become full crates + loose pieces */
+function cp(pcs, id) { var ppc = drink(id).ppc || 24, a = Math.max(0, Math.round(pcs)); return { c: Math.floor(a / ppc), p: a % ppc }; }
+function cpText(t) { if (!t.c && !t.p) return '0'; return (t.c ? t.c + ' crt' : '') + (t.c && t.p ? ' ' : '') + (t.p ? t.p + ' pcs' : ''); }
+function statusOf(pcs, id) {
+  var d = drink(id);
+  if (pcs <= 0) return 'OUT';
+  if (pcs <= d.low * d.ppc) return 'LOW';
+  return 'OK';
+}
+function setName(id) {
+  var s = (st.data && st.data.sets || []).filter(function (x) { return x.id === id; })[0];
+  return s ? s.name : id;
+}
+function initials(n) { return String(n).split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
+function toast(msg, ms) {
+  var t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.add('hidden'); }, ms || 2600);
+}
+function saveQueue() { LS.set('kjc_queue', st.queue); }
+function myQueue() { return st.queue.filter(function (x) { return st.user && x.owner === st.user.name; }); }
+function waitingCount() { return myQueue().filter(function (x) { return !x.sentAt && !x.error; }).length; }
+function canPickSet() { return st.data && st.data.sets.length > 1; }
+
+/* ---------- stock with entries not yet on the server ---------- */
+function pendingEntries() {
+  return myQueue().filter(function (x) { return !x.error && x.entry.type !== 'drink'; }).map(function (x) { return x.entry; });
+}
+function sign(type) { return type === 'delivery' ? 1 : -1; }
+function liveStock() {
+  var s = {}, base = st.data ? st.data.stock : {};
+  Object.keys(base).forEach(function (k) { s[k] = base[k]; });
+  pendingEntries().forEach(function (e) {
+    e.lines.forEach(function (l) {
+      var k = e.setId + '|' + l.drinkId;
+      s[k] = (s[k] || 0) + sign(e.type) * pcsOf(l.drinkId, l.crates, l.pieces);
+    });
+  });
+  return s;
+}
+function liveDay() {
+  var d = st.data && st.data.day;
+  if (!d) return null;
+  var out = { date: d.date, sets: {} }, live = liveStock();
+  Object.keys(d.sets).forEach(function (sid) {
+    var src = d.sets[sid], L = {};
+    Object.keys(src.lines).forEach(function (k) { L[k] = { i: src.lines[k].i, u: src.lines[k].u, b: src.lines[k].b }; });
+    out.sets[sid] = { vans: src.vans, supplies: src.supplies, brokenRecords: src.brokenRecords, lines: L };
+  });
+  pendingEntries().forEach(function (e) {
+    if (e.date !== d.date || !out.sets[e.setId]) return;
+    var S = out.sets[e.setId];
+    if (e.type === 'delivery') S.vans++; else if (e.type === 'supply') S.supplies++; else S.brokenRecords++;
+    e.lines.forEach(function (l) {
+      var L = S.lines[l.drinkId] || (S.lines[l.drinkId] = { i: 0, u: 0, b: 0 });
+      L[e.type === 'delivery' ? 'i' : e.type === 'supply' ? 'u' : 'b'] += pcsOf(l.drinkId, l.crates, l.pieces);
+    });
+  });
+  if (d.date === (st.data.today)) {
+    Object.keys(out.sets).forEach(function (sid) {
+      Object.keys(out.sets[sid].lines).forEach(function (k) { out.sets[sid].lines[k].left = live[sid + '|' + k] || 0; });
+    });
+  }
+  return out;
+}
+
+/* =====================================================================
+   Start
+   ===================================================================== */
+/** Which set the screens show: a supplier's own set, otherwise the last one picked (kept on the phone). */
+function ensureSet() {
+  if (!st.data) return;
+  var ids = st.data.sets.map(function (s) { return s.id; });
+  if (!st.set || ids.indexOf(st.set) < 0) st.set = st.user && st.user.setId && ids.indexOf(st.user.setId) >= 0 ? st.user.setId : ids[0];
+  LS.set('kjc_set', st.set);
+}
+
+/* ---------- installed app (GitHub Pages) ---------- */
+var installPrompt = null;
+function setupInstalledApp() {
+  if (IN_GAS) return;
+  var secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if ('serviceWorker' in navigator && secure) {
+    try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installPrompt = e; if (!st.token) renderLogin(); });
+  window.addEventListener('appinstalled', function () { installPrompt = null; toast('App installed ✓'); });
+}
+function isInstalled() { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+function installHtml() {
+  if (IN_GAS || isInstalled()) return '';
+  if (installPrompt) return '<button class="btn primary block" style="margin-top:14px" onclick="doInstall()">📲 Install the app on this phone</button>';
+  if (/iphone|ipad/i.test(navigator.userAgent)) return '<p style="color:var(--muted);font-size:13px;text-align:center;margin:14px 0 0">To install: tap Share, then <b>Add to Home Screen</b>.</p>';
+  return '<p style="color:var(--muted);font-size:13px;text-align:center;margin:14px 0 0">To install: Chrome menu ⋮ → <b>Install app</b> or <b>Add to Home screen</b>.</p>';
+}
+function doInstall() { if (!installPrompt) return; installPrompt.prompt(); installPrompt.userChoice.then(function () { installPrompt = null; renderLogin(); }); }
+
+function boot() {
+  setupInstalledApp();
+  if (!IN_GAS && !API_URL) {
+    $('#app').innerHTML = '<div class="login"><div class="brand"><div class="logo">KJC</div><b>KJC Drinks Supply</b></div><div class="box"><h3>Almost ready</h3>' +
+      '<p>The link to the Google Sheet is not set yet. Open <b>config.js</b> on GitHub and paste the Apps Script web app link (it ends in <b>/exec</b>).</p></div></div>';
+    return;
+  }
+  ensureSet();
+  if (st.token && st.user) { if (st.data) render(); else renderLoading(); refresh(); }
+  else showLogin();
+  setInterval(sync, 30000);
+  window.addEventListener('online', function () { sync(); });
+  window.addEventListener('offline', function () { st.online = false; renderTop(); });
+}
+
+function renderLoading() {
+  $('#app').innerHTML = '<div class="login"><div class="brand"><div class="logo">KJC</div><b>KJC Drinks Supply</b><small>Loading…</small></div>' +
+    '<div class="box" style="text-align:center"><span class="spin"></span> Getting stock…</div></div>';
+}
+
+function refresh() {
+  if (!st.token) return Promise.resolve();
+  var mine = myQueue().map(function (x) { return x.entry.id; });
+  return call('getData', st.token, mine).then(function (d) {
+    st.data = d; st.user = d.user; st.online = true; st.lastRefresh = Date.now();
+    LS.set('kjc_data_' + d.user.name, d); LS.set('kjc_user', d.user);
+    // entries already in this data can leave the phone (so they are never counted twice)
+    var known = {}; (d.known || []).forEach(function (id) { known[id] = 1; });
+    st.queue = st.queue.filter(function (x) { return !known[x.entry.id]; });
+    saveQueue();
+    ensureSet();
+    if (!st.form) render(); else renderTop();
+    if (waitingCount()) sync();
+  }).catch(function (e) {
+    if (isSession(e)) return expired();
+    st.online = false;
+    if (!st.data) { $('#app').innerHTML = '<div class="login"><div class="brand"><div class="logo">KJC</div><b>KJC Drinks Supply</b></div><div class="box" style="text-align:center">' +
+      '<p><b>No signal.</b><br>The first time on this phone, the app needs signal to load the stock. After that it works without signal.</p><button class="btn primary" onclick="refresh()">Try again</button></div></div>'; return; }
+    renderTop();
+  });
+}
+
+function sync() {
+  if (st.syncing || !st.token) return Promise.resolve();
+  var todo = myQueue().filter(function (x) { return !x.sentAt && !x.error; });
+  if (!todo.length) {
+    if (Date.now() - st.lastRefresh > 60000 && !st.form) return refresh();
+    return Promise.resolve();
+  }
+  st.syncing = true; renderTop();
+  var sent = 0, stop = false;
+  var chain = Promise.resolve();
+  todo.forEach(function (item) {
+    chain = chain.then(function () {
+      if (stop) return;
+      return call('saveEntry', st.token, item.entry).then(function (r) {
+        item.sentAt = Date.now(); sent++; st.online = true;
+        if (item.entry.type === 'drink' && r && r.id && r.id !== item.entry.id) swapDrinkId(item.entry.id, r.id);
+        saveQueue();
+      }).catch(function (e) {
+        if (isSession(e)) { stop = true; return expired(); }
+        if (isInvalid(e)) { item.error = cleanErr(e); saveQueue(); return; }
+        stop = true; st.online = false;
+      });
+    });
+  });
+  return chain.then(function () {
+    st.syncing = false;
+    if (sent) { toast(sent === 1 ? '1 entry sent to the sheet ✓' : sent + ' entries sent to the sheet ✓'); return refresh(); }
+    renderTop(); if (!st.form) render();
+  });
+}
+
+/** Another phone added the same drink first: point everything at the server's id. */
+function swapDrinkId(oldId, newId) {
+  st.queue = st.queue.filter(function (x) { return !(x.entry.type === 'drink' && x.entry.id === oldId); });
+  st.queue.forEach(function (x) { (x.entry.lines || []).forEach(function (l) { if (l.drinkId === oldId) l.drinkId = newId; }); });
+  if (st.form) st.form.lines.forEach(function (l) { if (l.drinkId === oldId) l.drinkId = newId; });
+}
+
+function expired() {
+  st.token = null; LS.del('kjc_token');
+  if (st.user) { var kn = LS.get('kjc_known', {}); if (kn[st.user.name]) { kn[st.user.name].token = null; LS.set('kjc_known', kn); } }
+  st.login.msg = 'Please log in again.' + (waitingCount() ? ' Your unsent entries are kept on this phone.' : '');
+  st.login.name = st.user ? st.user.name : null; st.login.pin = '';
+  showLogin();
+}
+
+/* =====================================================================
+   Login
+   ===================================================================== */
+function showLogin() {
+  st.form = null;
+  renderLogin();
+  call('listUsers').then(function (u) { st.login.users = u; LS.set('kjc_users', u); if (!st.token) renderLogin(); })
+    .catch(function () { if (!st.login.users.length) { st.login.msg = 'No signal. Connect to the internet to log in.'; renderLogin(); } });
+}
+function renderLogin() {
+  var L = st.login, h = '';
+  h += '<div class="login"><div class="brand"><div class="logo">KJC</div><b>KJC Drinks Supply</b><small>Main store · Set 1 & Set 2</small></div><div class="box">';
+  if (!L.name) {
+    h += '<h3>Who are you?</h3><div class="who">';
+    if (!L.users.length) h += '<div class="empty"><span class="spin"></span></div>';
+    L.users.forEach(function (u, i) {
+      h += '<button onclick="pickUser(' + i + ')"><span class="avatar">' + esc(initials(u.name)) + '</span><span>' + esc(u.name) +
+        '<small>' + esc(u.role === 'Supplier' ? 'Supplier' : u.role) + '</small></span></button>';
+    });
+    h += '</div>';
+    if (L.msg) h += '<div class="msg" style="margin-top:12px">' + esc(L.msg) + '</div>';
+    h += installHtml();
+  } else {
+    h += '<button class="back" onclick="st.login.name=null;st.login.pin=\'\';st.login.msg=\'\';renderLogin()">‹ Not ' + esc(L.name) + '?</button>';
+    h += '<h3>Hello ' + esc(L.name.split(' ')[0]) + ', enter your PIN</h3>';
+    h += '<div class="dots">' + [0, 1, 2, 3].map(function (i) { return '<i class="' + (i < L.pin.length ? 'f' : '') + '"></i>'; }).join('') + '</div>';
+    h += '<div class="msg">' + esc(L.msg) + '</div><div class="pad">';
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].forEach(function (k) {
+      h += '<button onclick="padKey(\'' + k + '\')">' + k + '</button>';
+    });
+    h += '</div>';
+  }
+  h += '</div></div>';
+  $('#app').innerHTML = h;
+}
+function pickUser(i) { st.login.name = st.login.users[i].name; st.login.pin = ''; st.login.msg = ''; renderLogin(); }
+function padKey(k) {
+  var L = st.login;
+  if (st.busy) return;
+  if (k === 'C') L.pin = ''; else if (k === '⌫') L.pin = L.pin.slice(0, -1); else if (L.pin.length < 4) L.pin += k;
+  L.msg = '';
+  renderLogin();
+  if (L.pin.length !== 4) return;
+  var name = L.name, pin = L.pin;
+  var lockUntil = LS.get('kjc_lock_' + name, 0);
+  if (lockUntil > Date.now()) { L.pin = ''; L.msg = 'Too many wrong PINs. Wait 15 minutes and try again.'; return renderLogin(); }
+  st.busy = true; L.msg = 'Checking…'; renderLogin();
+  var tryOffline = function (why) {
+    return offlineUnlock(name, pin).then(function (r) {
+      if (r === 'ok') return;
+      L.msg = r === 'wrong' ? 'Wrong PIN. Please try again.' : why; L.pin = ''; renderLogin();
+    });
+  };
+  var p = (navigator.onLine === false) ? tryOffline('No signal. Log in once with signal on this phone first.')
+    : call('login', name, pin).then(function (r) {
+        return pinHash(name, pin).then(function (h) {
+          var kn = LS.get('kjc_known', {}); kn[name] = { h: h, token: r.token, user: r.user }; LS.set('kjc_known', kn);
+          startSession(r.token, r.user);
+        });
+      }).catch(function (e) {
+        if (isInvalid(e)) { L.pin = ''; L.msg = cleanErr(e); renderLogin(); return; }
+        return tryOffline('No signal. Log in once with signal on this phone first.');
+      });
+  p.then(function () { st.busy = false; }, function () { st.busy = false; });
+}
+/** No signal: accept the PIN if this person logged in on this phone before. */
+function offlineUnlock(name, pin) {
+  var kn = LS.get('kjc_known', {})[name];
+  if (!kn || !kn.token || !kn.h) return Promise.resolve('unknown');
+  return pinHash(name, pin).then(function (h) {
+    if (!h || h !== kn.h) {
+      var f = (LS.get('kjc_fail_' + name, 0) || 0) + 1;
+      LS.set('kjc_fail_' + name, f);
+      if (f >= 5) { LS.set('kjc_lock_' + name, Date.now() + 15 * 60000); LS.set('kjc_fail_' + name, 0); }
+      return 'wrong';
+    }
+    LS.set('kjc_fail_' + name, 0);
+    st.online = false;
+    startSession(kn.token, kn.user);
+    return 'ok';
+  });
+}
+function startSession(token, user) {
+  var L = st.login;
+  st.token = token; LS.set('kjc_token', token);
+  if (!st.user || st.user.name !== user.name) { st.set = null; LS.del('kjc_set'); }
+  st.user = user; LS.set('kjc_user', user);
+  st.data = LS.get('kjc_data_' + user.name, null);
+  L.pin = ''; L.msg = ''; L.name = null;
+  st.view = 'stock';
+  ensureSet();
+  if (st.data) render(); else renderLoading();
+  refresh();
+}
+/** PIN fingerprint kept on the phone (never the PIN itself). */
+function pinHash(name, pin) {
+  try {
+    if (!window.crypto || !crypto.subtle || typeof TextEncoder === 'undefined') return Promise.resolve(null);
+    var salt = LS.get('kjc_salt', null);
+    if (!salt) { salt = Math.random().toString(36).slice(2) + Date.now().toString(36); LS.set('kjc_salt', salt); }
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + '|' + String(name).toLowerCase() + '|' + pin)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    }).catch(function () { return null; });
+  } catch (e) { return Promise.resolve(null); }
+}
+
+/* =====================================================================
+   Main screens
+   ===================================================================== */
+function render() {
+  if (!st.token) return showLogin();
+  if (!st.data) return renderLoading();
+  if (st.form) return renderForm();
+  var h = '<div class="wrap"><header class="top" id="top"></header><main id="main"></main>' + navHtml() + '</div>';
+  $('#app').innerHTML = h;
+  renderTop(); renderMain();
+}
+
+function renderTop() {
+  var el = $('#top'); if (!el || !st.data) return;
+  var w = waitingCount(), pill;
+  if (st.syncing) pill = '<span class="pill">Sending…</span>';
+  else if (w) pill = '<button class="pill wait" onclick="sync()">↑ ' + w + ' to send</button>';
+  else if (!st.online) pill = '<button class="pill off" onclick="refresh()">● Offline</button>';
+  else pill = '<span class="pill">● Online</span>';
+  var sub = st.user.role === 'Supplier' ? setName(st.user.setId) + ' supplier' : (st.user.role === 'Owner' ? 'Owner · both sets' : 'Admin · both sets');
+  var h = '<div class="top-row"><div class="logo">KJC</div><div class="title"><b>' + esc(st.user.name) + '</b><small>' + esc(sub) + '</small></div>' +
+    pill + '<button class="icon-btn" onclick="openMenu()" aria-label="Menu">⋮</button></div>';
+  if (canPickSet() && !st.form) {
+    h += '<div class="seg">' + st.data.sets.map(function (s) {
+      return '<button class="' + (s.id === st.set ? 'on' : '') + '" onclick="pickSet(\'' + s.id + '\')">' + esc(s.name) + '</button>';
+    }).join('') + '</div>';
+  }
+  el.innerHTML = h;
+}
+function pickSet(id) { st.set = id; LS.set('kjc_set', id); render(); }
+
+function navHtml() {
+  var b = function (v, i, t) { return '<button class="' + (st.view === v ? 'on' : '') + '" onclick="go(\'' + v + '\')"><span class="i">' + i + '</span>' + t + '</button>'; };
+  return '<nav class="nav"><div class="nav-in">' + b('stock', '📦', 'Stock') + b('today', '📅', 'Today') +
+    '<button class="add" onclick="openNew()"><span class="i">+</span>New</button>' + b('history', '🧾', 'History') + '</div></nav>';
+}
+function go(v) { st.view = v; st.other = null; st.otherDate = null; render(); window.scrollTo(0, 0); }
+
+function renderMain() {
+  var m = $('#main');
+  if (st.view === 'today') m.innerHTML = todayHtml();
+  else if (st.view === 'history') m.innerHTML = historyHtml();
+  else m.innerHTML = stockHtml();
+}
+
+/* ---------- Stock ---------- */
+function stockRows() {
+  var live = liveStock();
+  return allDrinks().map(function (d) {
+    var p = live[st.set + '|' + d.id] || 0;
+    return { d: d, pcs: p, status: statusOf(p, d.id) };
+  });
+}
+function stockHtml() {
+  var rows = stockRows();
+  var nOut = rows.filter(function (r) { return r.status === 'OUT'; }).length;
+  var nLow = rows.filter(function (r) { return r.status === 'LOW'; }).length;
+  var h = '';
+  if (nOut || nLow) {
+    h += '<div class="alert' + (nOut ? '' : ' lowonly') + '">⚠️ <span>' + (nOut ? nOut + ' drink' + (nOut > 1 ? 's' : '') + ' OUT of stock' : '') +
+      (nOut && nLow ? ' · ' : '') + (nLow ? nLow + ' running LOW' : '') + ' in ' + esc(setName(st.set)) + '</span></div>';
+  }
+  var chip = function (f, label, n, cls) { return '<button class="chip ' + (cls || '') + (st.filter === f ? ' on' : '') + '" onclick="st.filter=\'' + f + '\';renderMain()">' + label + '<span class="n">' + n + '</span></button>'; };
+  h += '<div class="chips">' + chip('all', 'All', rows.length) + chip('out', 'Out', nOut, 'out') + chip('low', 'Low', nLow, 'low') +
+    chip('ok', 'OK', rows.length - nOut - nLow) + '</div>';
+  h += '<input class="search" id="search" placeholder="🔍  Find a drink…" value="' + esc(st.search) + '" oninput="st.search=this.value;drawStockList()">';
+  h += '<div class="list" id="stocklist">' + stockListHtml(rows) + '</div>';
+  return h;
+}
+function drawStockList() { $('#stocklist').innerHTML = stockListHtml(stockRows()); }
+function stockListHtml(rows) {
+  var f = st.filter, s = st.search.trim().toUpperCase(), order = { OUT: 0, LOW: 1, OK: 2 };
+  rows = rows.filter(function (r) {
+    if (f === 'out' && r.status !== 'OUT') return false;
+    if (f === 'low' && r.status !== 'LOW') return false;
+    if (f === 'ok' && r.status !== 'OK') return false;
+    return !s || r.d.name.toUpperCase().indexOf(s) >= 0;
+  }).sort(function (a, b) { return order[a.status] - order[b.status] || (a.d.name < b.d.name ? -1 : 1); });
+  if (!rows.length) return '<div class="empty">No drinks here.</div>';
+  return rows.map(function (r) {
+    var label = r.status === 'OUT' ? 'OUT' : r.status === 'LOW' ? 'LOW' : 'OK';
+    return '<button class="card stock ' + r.status + '" onclick="drinkInfo(\'' + r.d.id + '\')"><div class="nm">' + esc(r.d.name) +
+      '<small>' + (r.d.pending ? '🆕 New · ' : '') + r.d.ppc + ' pcs per crate · low at ' + r.d.low + ' crt</small></div><div class="qty">' + esc(q(r.pcs, r.d.id)) +
+      '<br><span class="badge ' + r.status + '">' + label + '</span></div></button>';
+  }).join('');
+}
+function drinkInfo(id) {
+  var d = drink(id), live = liveStock()[st.set + '|' + id] || 0, day = liveDay(), L = day && day.sets[st.set] && day.sets[st.set].lines[id];
+  var moves = allHistory().filter(function (e) { return e.setId === st.set && e.lines.some(function (l) { return l.drinkId === id; }); }).slice(0, 6);
+  var h = '<div class="kv"><span>Set</span><b>' + esc(setName(st.set)) + '</b></div>' +
+    '<div class="kv"><span>In stock now</span><b>' + esc(q(live, id)) + ' <span class="badge ' + statusOf(live, id) + '">' + statusOf(live, id) + '</span></b></div>' +
+    '<div class="kv"><span>Today in</span><b>' + esc(q(L ? L.i : 0, id)) + '</b></div>' +
+    '<div class="kv"><span>Today out</span><b>' + esc(q(L ? L.u : 0, id)) + '</b></div>' +
+    '<div class="kv"><span>Today broken</span><b>' + esc(q(L ? L.b : 0, id)) + '</b></div>' +
+    '<div class="kv"><span>Pieces per crate</span><b>' + d.ppc + '</b></div>' +
+    '<div class="kv"><span>Low level</span><b>' + d.low + ' crt</b></div>';
+  h += '<h2>Recent</h2>';
+  if (!moves.length) h += '<div class="s" style="color:var(--muted)">Nothing in the last 14 days.</div>';
+  moves.forEach(function (e) {
+    var p = 0; e.lines.forEach(function (l) { if (l.drinkId === id) p += pcsOf(id, l.crates, l.pieces); });
+    var who = e.type === 'delivery' ? 'Van ' + e.van : e.type === 'supply' ? e.customer : 'Broken';
+    h += '<div class="kv"><span>' + esc(niceDate(e.date)) + ' · ' + esc(who) + '</span><b style="color:' + (e.type === 'delivery' ? 'var(--in)' : e.type === 'supply' ? 'var(--ok)' : 'var(--out)') + '">' +
+      (e.type === 'delivery' ? '+' : '−') + esc(q(p, id)) + '</b></div>';
+  });
+  sheet(esc(d.name), h, '<button class="btn ghost" onclick="closeSheet()">Close</button>');
+}
+
+/* ---------- Today ---------- */
+function todayHtml() {
+  var isToday = !st.otherDate || st.otherDate === st.data.today;
+  var day = isToday ? liveDay() : st.other;
+  var h = '<div class="daybar"><input type="date" id="daypick" value="' + esc(isToday ? st.data.today : st.otherDate) + '" max="' + esc(todayYmd()) + '" onchange="pickDay(this.value)">' +
+    (isToday ? '' : '<button onclick="pickDay(\'\')">Today</button>') + '</div>';
+  if (!day) return h + '<div class="empty"><span class="spin"></span> Loading…</div>';
+  if (day.error) return h + '<div class="empty">' + esc(day.error) + '</div>';
+  h += '<h2>' + esc(niceDate(day.date)) + '</h2>';
+  var setIds = canPickSet() ? st.data.sets.map(function (s) { return s.id; }) : [st.set];
+  setIds.forEach(function (sid) {
+    var S = day.sets[sid]; if (!S) return;
+    var T = { i: { c: 0, p: 0 }, u: { c: 0, p: 0 }, b: { c: 0, p: 0 } };
+    Object.keys(S.lines).forEach(function (k) { ['i', 'u', 'b'].forEach(function (x) { var v = cp(S.lines[k][x], k); T[x].c += v.c; T[x].p += v.p; }); });
+    var box = function (cls, t, label) { return '<div class="stat ' + cls + '"><b>' + t.c + '</b><span>crates ' + label + '</span>' + (t.p ? '<em>+ ' + t.p + ' pcs</em>' : '') + '</div>'; };
+    h += '<div class="setsum"><div class="hd"><b>' + esc(setName(sid)) + '</b><small>' + S.vans + ' van' + (S.vans === 1 ? '' : 's') + ' · ' + S.supplies + ' suppl' + (S.supplies === 1 ? 'y' : 'ies') + '</small></div>' +
+      '<div class="stats">' + box('in', T.i, 'in') + box('out', T.u, 'out') + box('brk', T.b, 'broken') + '</div></div>';
+  });
+  var S = day.sets[st.set];
+  h += '<h2>Drinks moved · ' + esc(setName(st.set)) + '</h2>';
+  var keys = S ? Object.keys(S.lines).sort(function (a, b) { return drink(a).name < drink(b).name ? -1 : 1; }) : [];
+  if (!keys.length) return h + '<div class="card empty">Nothing in or out ' + (isToday ? 'yet today' : 'on this day') + '.</div>';
+  h += '<div class="list">';
+  keys.forEach(function (k) {
+    var L = S.lines[k], left = L.left || 0, stt = statusOf(left, k);
+    h += '<div class="card mv"><div class="nm">' + esc(drink(k).name) + '</div><div class="left">' + esc(q(left, k)) + ' left <span class="badge ' + stt + '">' + stt + '</span></div><div class="nums">' +
+      (L.i ? '<span class="tag in">In ' + esc(q(L.i, k)) + '</span>' : '') + (L.u ? '<span class="tag out">Out ' + esc(q(L.u, k)) + '</span>' : '') +
+      (L.b ? '<span class="tag brk">Broken ' + esc(q(L.b, k)) + '</span>' : '') + '</div></div>';
+  });
+  return h + '</div>';
+}
+function pickDay(v) {
+  if (!v || v === st.data.today) { st.otherDate = null; st.other = null; return renderMain(); }
+  st.otherDate = v; st.other = null; renderMain();
+  call('getDaySummary', st.token, v).then(function (d) { if (st.otherDate === v) { st.other = d; renderMain(); } })
+    .catch(function (e) { if (isSession(e)) return expired(); if (st.otherDate === v) { st.other = { error: 'Needs signal to look at other days.' }; renderMain(); } });
+}
+
+/* ---------- History ---------- */
+function allHistory() {
+  var list = [];
+  myQueue().forEach(function (x) {
+    if (x.entry.type === 'drink') return;
+    var e = x.entry, o = {}; Object.keys(e).forEach(function (k) { o[k] = e[k]; });
+    o.pending = !x.sentAt; o.error = x.error; o.by = st.user.name;
+    list.push(o);
+  });
+  var seen = {}; list.forEach(function (e) { seen[e.id] = 1; });
+  (st.data.history || []).forEach(function (e) { if (!seen[e.id]) list.push(e); });
+  return list.sort(function (a, b) { return (b.date + (b.time || '') + b.id) < (a.date + (a.time || '') + a.id) ? -1 : 1; });
+}
+function historyHtml() {
+  var chip = function (f, label) { return '<button class="chip' + (st.hist === f ? ' on' : '') + '" onclick="st.hist=\'' + f + '\';renderMain()">' + label + '</button>'; };
+  var h = '<div class="chips">' + chip('all', 'All') + chip('delivery', '🚚 Vans in') + chip('supply', '🛒 Supplies out') + chip('broken', '💔 Broken') + '</div>';
+  var list = allHistory().filter(function (e) { return e.setId === st.set && (st.hist === 'all' || e.type === st.hist); });
+  if (!list.length) return h + '<div class="empty">Nothing recorded in the last 14 days.</div>';
+  var day = null;
+  list.forEach(function (e) {
+    if (e.date !== day) { day = e.date; h += '<h2>' + esc(niceDate(day)) + '</h2>'; }
+    var tot = { c: 0, p: 0 }; e.lines.forEach(function (l) { var v = cp(pcsOf(l.drinkId, l.crates, l.pieces), l.drinkId); tot.c += v.c; tot.p += v.p; });
+    var t, s, icon;
+    if (e.type === 'delivery') { icon = '🚚'; t = 'Van ' + e.van; s = e.driver + (e.phone ? ' · ' + e.phone : ''); }
+    else if (e.type === 'supply') { icon = '🛒'; t = e.customer; s = 'Supply out'; }
+    else { icon = '💔'; t = 'Broken'; s = e.reason || ''; }
+    s = [e.time, s, e.by ? 'by ' + e.by : ''].filter(function (x) { return x; }).join(' · ');
+    var lines = e.lines.map(function (l) { return drink(l.drinkId).name + ' ' + q(pcsOf(l.drinkId, l.crates, l.pieces), l.drinkId, true); }).join(', ');
+    h += '<div class="card hist"><div class="ic ' + e.type + '">' + icon + '</div><div class="bd"><div class="t">' + esc(t) + '</div><div class="s">' + esc(s) + '</div>' +
+      '<div class="ln">' + esc(lines) + '</div>' +
+      (e.error ? '<span class="err">Not saved: ' + esc(e.error) + ' <button class="link" onclick="dropEntry(\'' + e.id + '\')">Remove</button></span>' :
+        e.pending ? '<span class="pending">⏳ Waiting to send</span>' : '') +
+      '</div><div class="tot">' + (e.type === 'delivery' ? '+' : '−') + esc(cpText(tot)) + '</div></div>';
+  });
+  return h;
+}
+function dropEntry(id) {
+  confirmBox('Remove this entry?', 'It was not saved to the sheet. Removing it takes it off this phone.', 'Remove', true).then(function (ok) {
+    if (!ok) return;
+    st.queue = st.queue.filter(function (x) { return x.entry.id !== id; }); saveQueue(); render();
+  });
+}
+
+/* =====================================================================
+   New entry forms
+   ===================================================================== */
+function openNew() {
+  var a = function (type, icon, bg, t, s) {
+    return '<button class="action" onclick="closeSheet();startForm(\'' + type + '\')"><span class="ic" style="background:' + bg + '">' + icon + '</span><span><b>' + t + '</b><small>' + s + '</small></span></button>';
+  };
+  sheet('What do you want to record?',
+    a('delivery', '🚚', '#e3eefc', 'Van delivery', 'Drinks coming IN to ' + (canPickSet() ? 'a set' : setName(st.set))) +
+    a('supply', '🛒', 'var(--ok-soft)', 'Supply to customer', 'Drinks going OUT') +
+    a('broken', '💔', 'var(--out-soft)', 'Broken', 'Broken crates or bottles'),
+    '<button class="btn ghost" onclick="closeSheet()">Cancel</button>');
+}
+function startForm(type) {
+  st.form = { type: type, setId: st.set, date: todayYmd(), van: '', driver: '', phone: '', customer: '', reason: '', notes: '', lines: [] };
+  render(); window.scrollTo(0, 0);
+}
+var FORM_TITLE = { delivery: '🚚 Van delivery', supply: '🛒 Supply to customer', broken: '💔 Broken' };
+function renderForm() {
+  var f = st.form, h = '<div class="wrap" style="padding-bottom:110px"><header class="top" id="top"></header><main>';
+  h += '<div class="formhead" style="margin-bottom:14px"><button class="back" style="margin:0" onclick="leaveForm()">‹ Back</button><b>' + FORM_TITLE[f.type] + '</b></div>';
+  h += '<div class="field"><label>Set</label>';
+  if (canPickSet()) h += '<div class="seg2">' + st.data.sets.map(function (s) { return '<button class="' + (s.id === f.setId ? 'on' : '') + '" onclick="formSet(\'' + s.id + '\')">' + esc(s.name) + '</button>'; }).join('') + '</div>';
+  else h += '<span class="fixed-set">' + esc(setName(f.setId)) + '</span>';
+  h += '</div>';
+  h += '<div class="field"><label>Date</label><input type="date" value="' + esc(f.date) + '" max="' + esc(todayYmd()) + '" onchange="st.form.date=this.value"></div>';
+  if (f.type === 'delivery') {
+    h += '<div class="field"><label>Van licence plate</label><input id="f_van" list="vanlist" autocomplete="off" placeholder="e.g. AKE 123" value="' + esc(f.van) + '" oninput="st.form.van=this.value" onchange="vanPicked(this.value)" style="text-transform:uppercase"></div>';
+    h += '<datalist id="vanlist">' + (st.data.vans || []).map(function (v) { return '<option value="' + esc(v.plate) + '">' + esc(v.driver) + '</option>'; }).join('') + '</datalist>';
+    h += '<div class="row2"><div class="field"><label>Driver name</label><input id="f_driver" value="' + esc(f.driver) + '" oninput="st.form.driver=this.value"></div>' +
+      '<div class="field"><label>Driver phone</label><input id="f_phone" type="tel" inputmode="tel" value="' + esc(f.phone) + '" oninput="st.form.phone=this.value"></div></div>';
+  }
+  if (f.type === 'supply') {
+    h += '<div class="field"><label>Customer name</label><input id="f_cust" list="custlist" autocomplete="off" placeholder="e.g. Memuna Campbell St" value="' + esc(f.customer) + '" oninput="st.form.customer=this.value"></div>';
+    h += '<datalist id="custlist">' + (st.data.customers || []).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>';
+  }
+  if (f.type === 'broken') {
+    h += '<div class="field"><label>What happened? (optional)</label><input value="' + esc(f.reason) + '" placeholder="e.g. Dropped while loading" oninput="st.form.reason=this.value"></div>';
+  }
+  h += '<div class="field"><label>Drinks</label><div id="lines"></div><button class="add-line" onclick="openPicker()">+ Add drink</button></div>';
+  if (f.type !== 'broken') h += '<div class="field"><label>Notes (optional)</label><input value="' + esc(f.notes) + '" oninput="st.form.notes=this.value"></div>';
+  h += '</main></div><div class="savebar"><div class="in"><div class="sum" id="formsum"></div><button class="btn primary" onclick="reviewForm()">Save</button></div></div>';
+  $('#app').innerHTML = h;
+  renderTop(); drawLines();
+}
+function formSet(id) { st.form.setId = id; renderForm(); }
+function vanPicked(v) {
+  var p = String(v).trim().toUpperCase();
+  var van = (st.data.vans || []).filter(function (x) { return x.plate === p; })[0];
+  if (van) {
+    if (!st.form.driver) { st.form.driver = van.driver; $('#f_driver').value = van.driver; }
+    if (!st.form.phone) { st.form.phone = van.phone; $('#f_phone').value = van.phone; }
+  }
+}
+function drawLines() {
+  var f = st.form, live = liveStock(), h = '';
+  if (!f.lines.length) h = '<div class="card empty" style="padding:18px;margin-bottom:8px">No drinks yet. Tap <b>+ Add drink</b>.</div>';
+  f.lines.forEach(function (l, i) {
+    var d = drink(l.drinkId), have = live[f.setId + '|' + l.drinkId] || 0, want = pcsOf(l.drinkId, l.crates, l.pieces), info = '';
+    if (f.type !== 'delivery') {
+      info = want > have ? '<small class="warn">Only ' + esc(q(have, l.drinkId)) + ' in stock</small>' : '<small>In stock: ' + esc(q(have, l.drinkId)) + '</small>';
+    } else info = '<small>In stock: ' + esc(q(have, l.drinkId)) + '</small>';
+    h += '<div class="line"><div class="lh"><b>' + esc(d.name) + info + '</b><button class="x" onclick="removeLine(' + i + ')" aria-label="Remove">✕</button></div><div class="qtys">' +
+      stepper(i, 'crates', 'Crates', l.crates) + stepper(i, 'pieces', 'Pieces (loose)', l.pieces) + '</div></div>';
+  });
+  $('#lines').innerHTML = h;
+  drawSum();
+}
+function stepper(i, key, label, v) {
+  return '<div><div class="qlabel">' + label + '</div><div class="stepper"><button onclick="step(' + i + ',\'' + key + '\',-1)">−</button>' +
+    '<input type="number" inputmode="numeric" min="0" value="' + (v || '') + '" placeholder="0" oninput="setQty(' + i + ',\'' + key + '\',this.value)" id="q_' + i + '_' + key + '">' +
+    '<button onclick="step(' + i + ',\'' + key + '\',1)">+</button></div></div>';
+}
+function step(i, key, d) { var l = st.form.lines[i]; l[key] = Math.max(0, (Number(l[key]) || 0) + d); drawLines(); }
+function setQty(i, key, v) {
+  var n = Math.max(0, Math.round(Number(v) || 0));
+  st.form.lines[i][key] = n;
+  drawSum();
+  // refresh the stock warning without losing the keyboard
+  var f = st.form, l = f.lines[i], have = liveStock()[f.setId + '|' + l.drinkId] || 0;
+  var sm = document.querySelectorAll('#lines .line .lh small')[i];
+  if (sm && f.type !== 'delivery') {
+    var over = pcsOf(l.drinkId, l.crates, l.pieces) > have;
+    sm.className = over ? 'warn' : ''; sm.textContent = over ? 'Only ' + q(have, l.drinkId) + ' in stock' : 'In stock: ' + q(have, l.drinkId);
+  }
+}
+function removeLine(i) { st.form.lines.splice(i, 1); drawLines(); }
+function formTotals() {
+  var c = 0, p = 0, n = 0;
+  st.form.lines.forEach(function (l) { if ((l.crates || 0) + (l.pieces || 0) > 0) { n++; c += l.crates || 0; p += l.pieces || 0; } });
+  return { crates: c, pieces: p, drinks: n };
+}
+function drawSum() {
+  var t = formTotals(), el = $('#formsum'); if (!el) return;
+  el.innerHTML = '<b>' + t.crates + ' crate' + (t.crates === 1 ? '' : 's') + (t.pieces ? ' + ' + t.pieces + ' pcs' : '') + '</b>' + t.drinks + ' drink' + (t.drinks === 1 ? '' : 's');
+}
+function openPicker() {
+  var used = {}; st.form.lines.forEach(function (l) { used[l.drinkId] = 1; });
+  sheet('Add a drink', '<input class="search" id="pq" placeholder="🔍  Type to find…" oninput="drawPick()" style="margin-top:0"><div class="pick" id="picklist"></div>',
+    '<button class="btn ghost" onclick="closeSheet()">Done</button>');
+  drawPick();
+  setTimeout(function () { var p = $('#pq'); if (p) p.focus(); }, 50);
+}
+function drawPick() {
+  var raw = $('#pq').value || '', s = normName(raw), used = {}, live = liveStock(), f = st.form;
+  f.lines.forEach(function (l) { used[l.drinkId] = 1; });
+  var all = allDrinks();
+  var list = all.filter(function (d) { return !used[d.id] && (!s || d.name.toUpperCase().indexOf(s) >= 0); })
+    .sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+  var exact = all.some(function (d) { return normName(d.name) === s; });
+  var h = '';
+  if (s && !exact) {
+    h += '<button class="newdrink" onclick="newDrinkForm(true)"><span>➕ Add new drink “' + esc(s) + '”</span><small>Not on the list</small></button>';
+  }
+  h += list.length ? list.map(function (d) {
+    return '<button onclick="addLine(\'' + d.id + '\')"><span>' + esc(d.name) + (d.pending ? ' <em class="new">NEW</em>' : '') + '</span><small>' + esc(q(live[f.setId + '|' + d.id] || 0, d.id)) + '</small></button>';
+  }).join('') : (s ? '' : '<div class="empty">No drink found.</div>');
+  if (!s) h += '<button class="newdrink" onclick="newDrinkForm(true)"><span>➕ Add a new drink</span><small>For a new type that just arrived</small></button>';
+  $('#picklist').innerHTML = h;
+}
+
+/** Small form to add a drink. fromPicker = put it straight onto the delivery/supply being typed. */
+function newDrinkForm(fromPicker) {
+  var pre = fromPicker && $('#pq') ? normName($('#pq').value) : '';
+  sheet('Add a new drink',
+    '<div class="field"><label>Drink name</label><input id="nd_name" value="' + esc(pre) + '" placeholder="e.g. COKE CAN BIG" style="text-transform:uppercase" oninput="ndCheck()"></div>' +
+    '<div id="nd_like"></div>' +
+    '<div class="row2"><div class="field"><label>Pieces in one crate</label><input id="nd_ppc" type="number" inputmode="numeric" value="24"></div>' +
+    '<div class="field"><label>Low at (crates)</label><input id="nd_low" type="number" inputmode="numeric" value="10"></div></div>' +
+    '<p style="color:var(--muted);font-size:13px;margin:0">It is saved to the drinks list for both sets, ready for future deliveries. Works without signal too.</p>',
+    '<button class="btn ghost" onclick="' + (fromPicker ? 'openPicker()' : 'closeSheet()') + '">Cancel</button><button class="btn primary" onclick="saveNewDrink(' + (fromPicker ? 'true' : 'false') + ')">' + (fromPicker ? 'Add and use' : 'Add drink') + '</button>');
+  ndCheck();
+  setTimeout(function () { var el = $(pre ? '#nd_ppc' : '#nd_name'); if (el) el.focus(); }, 60);
+}
+/** Warn about names that look the same, to avoid two spellings of one drink. */
+function ndCheck() {
+  var n = normName($('#nd_name').value), el = $('#nd_like');
+  if (!el) return;
+  var key = n.replace(/[^A-Z0-9]/g, '');
+  var like = key.length < 3 ? [] : allDrinks().filter(function (d) {
+    var k = d.name.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return k === key || k.indexOf(key) >= 0 || key.indexOf(k) >= 0;
+  }).slice(0, 4);
+  el.innerHTML = like.length ? '<div class="alert lowonly" style="font-size:14px">Already on the list: ' + like.map(function (d) {
+    return '<button class="link" onclick="useExisting(\'' + d.id + '\')">' + esc(d.name) + '</button>';
+  }).join(' ') + '</div>' : '';
+}
+function useExisting(id) {
+  if (st.form && !st.form.lines.some(function (l) { return l.drinkId === id; })) return addLine(id);
+  closeSheet();
+}
+function saveNewDrink(fromPicker) {
+  var name = normName($('#nd_name').value), ppc = Math.round(Number($('#nd_ppc').value)), low = Math.round(Number($('#nd_low').value));
+  if (!name) return toast('Type the drink name.');
+  if (!(ppc > 0)) return toast('Pieces in one crate must be more than 0.');
+  if (!(low >= 0)) low = 10;
+  var same = allDrinks().filter(function (d) { return normName(d.name) === name; })[0];
+  if (same) { toast(name + ' is already on the list.'); return useExisting(same.id); }
+  var id = 'DN-' + (Math.random().toString(36).slice(2, 6) + Date.now().toString(36).slice(-4)).toUpperCase();
+  st.queue.push({ entry: { id: id, type: 'drink', name: name, ppc: ppc, low: low }, owner: st.user.name, createdAt: Date.now(), sentAt: null, error: null });
+  saveQueue();
+  toast(name + ' added to the drinks list ✓', 2600);
+  if (fromPicker && st.form) addLine(id); else { closeSheet(); render(); }
+  sync();
+}
+function addLine(id) {
+  st.form.lines.push({ drinkId: id, crates: 0, pieces: 0 });
+  closeSheet(); drawLines();
+  setTimeout(function () { var el = $('#q_' + (st.form.lines.length - 1) + '_crates'); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }, 60);
+}
+function leaveForm() {
+  var f = st.form;
+  if (f.lines.length || f.van || f.customer) {
+    return confirmBox('Leave without saving?', 'What you typed will be lost.', 'Leave', true).then(function (ok) { if (ok) { st.form = null; render(); } });
+  }
+  st.form = null; render();
+}
+function reviewForm() {
+  var f = st.form, problems = [];
+  f.van = String(f.van || '').trim().toUpperCase(); f.driver = String(f.driver || '').trim(); f.customer = String(f.customer || '').trim();
+  if (f.type === 'delivery' && !f.van) problems.push('Type the van licence plate.');
+  if (f.type === 'delivery' && !f.driver) problems.push('Type the driver name.');
+  if (f.type === 'supply' && !f.customer) problems.push('Type the customer name.');
+  if (!f.date) problems.push('Pick the date.');
+  var lines = f.lines.filter(function (l) { return (l.crates || 0) + (l.pieces || 0) > 0; });
+  if (!lines.length) problems.push('Add at least one drink with crates or pieces.');
+  if (problems.length) { toast(problems[0], 3200); return; }
+
+  var live = liveStock(), over = [];
+  if (f.type !== 'delivery') lines.forEach(function (l) { if (pcsOf(l.drinkId, l.crates, l.pieces) > (live[f.setId + '|' + l.drinkId] || 0)) over.push(drink(l.drinkId).name); });
+
+  var h = '<div class="kv"><span>Set</span><b>' + esc(setName(f.setId)) + '</b></div><div class="kv"><span>Date</span><b>' + esc(niceDate(f.date)) + '</b></div>';
+  if (f.type === 'delivery') h += '<div class="kv"><span>Van</span><b>' + esc(f.van) + '</b></div><div class="kv"><span>Driver</span><b>' + esc(f.driver) + (f.phone ? '<br>' + esc(f.phone) : '') + '</b></div>';
+  if (f.type === 'supply') h += '<div class="kv"><span>Customer</span><b>' + esc(f.customer) + '</b></div>';
+  if (f.type === 'broken' && f.reason) h += '<div class="kv"><span>Reason</span><b>' + esc(f.reason) + '</b></div>';
+  h += '<h2>Drinks</h2>';
+  lines.forEach(function (l) { h += '<div class="kv"><span>' + esc(drink(l.drinkId).name) + '</span><b>' + esc(q(pcsOf(l.drinkId, l.crates, l.pieces), l.drinkId)) + '</b></div>'; });
+  var t = formTotals();
+  h += '<div class="kv"><span><b>Total</b></span><b>' + t.crates + ' crt' + (t.pieces ? ' + ' + t.pieces + ' pcs' : '') + '</b></div>';
+  if (over.length) h += '<div class="alert" style="margin-top:12px">⚠️ <span>More than is in stock: ' + esc(over.join(', ')) + '. Save anyway only if the stock count is wrong.</span></div>';
+  sheet('Check and save', h, '<button class="btn ghost" onclick="closeSheet()">Change</button><button class="btn primary" onclick="commitForm()">Save</button>');
+}
+function commitForm() {
+  if (st.busy) return; st.busy = true;
+  var f = st.form;
+  var entry = {
+    id: newId(f.type === 'delivery' ? 'DL' : f.type === 'supply' ? 'SP' : 'BR'),
+    type: f.type, setId: f.setId, date: f.date, time: nowHm(),
+    van: f.van, driver: f.driver, phone: String(f.phone || '').trim(), customer: f.customer,
+    reason: String(f.reason || '').trim(), notes: String(f.notes || '').trim(),
+    lines: f.lines.filter(function (l) { return (l.crates || 0) + (l.pieces || 0) > 0; })
+      .map(function (l) { return { drinkId: l.drinkId, crates: l.crates || 0, pieces: l.pieces || 0 }; })
+  };
+  st.queue.push({ entry: entry, owner: st.user.name, createdAt: Date.now(), sentAt: null, error: null });
+  saveQueue();
+  if (f.type === 'delivery') {   // remember the van for next time, even offline
+    var vans = st.data.vans || (st.data.vans = []);
+    if (!vans.some(function (v) { return v.plate === entry.van; })) vans.unshift({ plate: entry.van, driver: entry.driver, phone: entry.phone });
+  }
+  if (f.type === 'supply' && st.data.customers.indexOf(entry.customer) < 0) st.data.customers.unshift(entry.customer);
+  st.set = f.setId; st.form = null; st.busy = false; st.view = 'history'; st.hist = 'all';
+  closeSheet(); render(); window.scrollTo(0, 0);
+  toast(st.online ? 'Saved ✓ Sending…' : 'Saved on this phone ✓ It will send when there is signal.', 3200);
+  sync();
+}
+
+/* =====================================================================
+   Menu, add drink, logout
+   ===================================================================== */
+function openMenu() {
+  var h = '<div class="menu"><button onclick="closeSheet();toast(\'Refreshing…\');sync().then(refresh)">🔄 Refresh now</button>';
+  h += '<button onclick="newDrinkForm(false)">➕ Add a new drink</button>';
+  if (installPrompt && !isInstalled()) h += '<button onclick="closeSheet();doInstall()">📲 Install the app on this phone</button>';
+  h += '<button onclick="closeSheet();doLogout()">🔒 Log out</button></div>';
+  h += '<p style="color:var(--muted);font-size:13px;margin-top:14px">' + (waitingCount() ? waitingCount() + ' entr' + (waitingCount() === 1 ? 'y' : 'ies') + ' waiting to send. ' : 'Everything is sent. ') +
+    'Last update: ' + (st.lastRefresh ? new Date(st.lastRefresh).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'not yet') + '.</p>';
+  sheet('Menu', h, '<button class="btn ghost" onclick="closeSheet()">Close</button>');
+}
+function doLogout() {
+  var w = waitingCount();
+  var go = function () {
+    var t = st.token;
+    st.token = null; LS.del('kjc_token'); st.form = null;
+    st.login.name = null; st.login.pin = ''; st.login.msg = '';
+    showLogin();
+  };
+  if (!w) return go();
+  confirmBox('Log out?', w + ' entr' + (w === 1 ? 'y has' : 'ies have') + ' not been sent yet. They stay on this phone and will send next time ' + esc(st.user.name) + ' logs in.', 'Log out', true)
+    .then(function (ok) { if (ok) go(); });
+}
+
+/* =====================================================================
+   Bottom sheet + confirm
+   ===================================================================== */
+function sheet(title, body, foot) {
+  $('#modal').innerHTML = '<div class="shade" onclick="if(event.target===this)closeSheet()"><div class="sheet"><div class="sh"><b>' + title + '</b>' +
+    '<button class="icon-btn" style="color:var(--muted)" onclick="closeSheet()">✕</button></div><div class="sc">' + body + '</div>' +
+    (foot ? '<div class="sf">' + foot + '</div>' : '') + '</div></div>';
+}
+function closeSheet() { $('#modal').innerHTML = ''; }
+var _confirm = null;
+function confirmBox(title, text, okText, danger) {
+  return new Promise(function (res) {
+    _confirm = res;
+    sheet(esc(title), '<p style="margin:0 0 4px">' + text + '</p>',
+      '<button class="btn ghost" onclick="closeSheet();_confirm(false)">Cancel</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" onclick="closeSheet();_confirm(true)">' + esc(okText) + '</button>');
+  });
+}
+
+boot();
+</script>
+</body>
+</html>
