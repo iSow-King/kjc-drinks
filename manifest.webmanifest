@@ -1,7 +1,7 @@
 {
   "name": "KJC Drinks Supply",
   "short_name": "KJC Drinks",
-  "description": "Drinks stock for the KJC main store, Set 1 and Set 2.",
+  "description": "Drinks stock for the KJC main store, Isatu Store and Hamidu Store.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
