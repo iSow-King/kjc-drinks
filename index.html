@@ -507,7 +507,7 @@ function showLogin() {
 }
 function renderLogin() {
   var L = st.login, h = '';
-  h += '<div class="login"><div class="brand"><div class="logo">KJC</div><b>KJC Drinks Supply</b><small>Main store · Set 1 & Set 2</small></div><div class="box">';
+  h += '<div class="login"><div class="brand"><div class="logo">KJC</div><b>KJC Drinks Supply</b><small>Drinks stock · main store</small></div><div class="box">';
   if (!L.name) {
     h += '<h3>Who are you?</h3><div class="who">';
     if (!L.users.length) h += '<div class="empty"><span class="spin"></span></div>';
@@ -621,7 +621,7 @@ function renderTop() {
   else if (w) pill = '<button class="pill wait" onclick="sync()">↑ ' + w + ' to send</button>';
   else if (!st.online) pill = '<button class="pill off" onclick="refresh()">● Offline</button>';
   else pill = '<span class="pill">● Online</span>';
-  var sub = st.user.role === 'Supplier' ? setName(st.user.setId) + ' supplier' : (st.user.role === 'Owner' ? 'Owner · both sets' : 'Admin · both sets');
+  var sub = st.user.role === 'Supplier' ? setName(st.user.setId) + ' supplier' : (st.user.role === 'Owner' ? 'Owner · both stores' : 'Admin · both stores');
   var h = '<div class="top-row"><div class="logo">KJC</div><div class="title"><b>' + esc(st.user.name) + '</b><small>' + esc(sub) + '</small></div>' +
     pill + '<button class="icon-btn" onclick="openMenu()" aria-label="Menu">⋮</button></div>';
   if (canPickSet() && !st.form) {
@@ -691,7 +691,7 @@ function stockListHtml(rows) {
 function drinkInfo(id) {
   var d = drink(id), live = liveStock()[st.set + '|' + id] || 0, day = liveDay(), L = day && day.sets[st.set] && day.sets[st.set].lines[id];
   var moves = allHistory().filter(function (e) { return e.setId === st.set && e.lines.some(function (l) { return l.drinkId === id; }); }).slice(0, 6);
-  var h = '<div class="kv"><span>Set</span><b>' + esc(setName(st.set)) + '</b></div>' +
+  var h = '<div class="kv"><span>Store</span><b>' + esc(setName(st.set)) + '</b></div>' +
     '<div class="kv"><span>In stock now</span><b>' + esc(q(live, id)) + ' <span class="badge ' + statusOf(live, id) + '">' + statusOf(live, id) + '</span></b></div>' +
     '<div class="kv"><span>Today in</span><b>' + esc(q(L ? L.i : 0, id)) + '</b></div>' +
     '<div class="kv"><span>Today out</span><b>' + esc(q(L ? L.u : 0, id)) + '</b></div>' +
@@ -798,7 +798,7 @@ function openNew() {
     return '<button class="action" onclick="closeSheet();startForm(\'' + type + '\')"><span class="ic" style="background:' + bg + '">' + icon + '</span><span><b>' + t + '</b><small>' + s + '</small></span></button>';
   };
   sheet('What do you want to record?',
-    a('delivery', '🚚', '#e3eefc', 'Van delivery', 'Drinks coming IN to ' + (canPickSet() ? 'a set' : setName(st.set))) +
+    a('delivery', '🚚', '#e3eefc', 'Van delivery', 'Drinks coming IN to ' + (canPickSet() ? 'a store' : setName(st.set))) +
     a('supply', '🛒', 'var(--ok-soft)', 'Supply to customer', 'Drinks going OUT') +
     a('broken', '💔', 'var(--out-soft)', 'Broken', 'Broken crates or bottles'),
     '<button class="btn ghost" onclick="closeSheet()">Cancel</button>');
@@ -811,7 +811,7 @@ var FORM_TITLE = { delivery: '🚚 Van delivery', supply: '🛒 Supply to custom
 function renderForm() {
   var f = st.form, h = '<div class="wrap" style="padding-bottom:110px"><header class="top" id="top"></header><main>';
   h += '<div class="formhead" style="margin-bottom:14px"><button class="back" style="margin:0" onclick="leaveForm()">‹ Back</button><b>' + FORM_TITLE[f.type] + '</b></div>';
-  h += '<div class="field"><label>Set</label>';
+  h += '<div class="field"><label>Store</label>';
   if (canPickSet()) h += '<div class="seg2">' + st.data.sets.map(function (s) { return '<button class="' + (s.id === f.setId ? 'on' : '') + '" onclick="formSet(\'' + s.id + '\')">' + esc(s.name) + '</button>'; }).join('') + '</div>';
   else h += '<span class="fixed-set">' + esc(setName(f.setId)) + '</span>';
   h += '</div>';
@@ -919,7 +919,7 @@ function newDrinkForm(fromPicker) {
     '<div id="nd_like"></div>' +
     '<div class="row2"><div class="field"><label>Pieces in one crate</label><input id="nd_ppc" type="number" inputmode="numeric" value="24"></div>' +
     '<div class="field"><label>Low at (crates)</label><input id="nd_low" type="number" inputmode="numeric" value="10"></div></div>' +
-    '<p style="color:var(--muted);font-size:13px;margin:0">It is saved to the drinks list for both sets, ready for future deliveries. Works without signal too.</p>',
+    '<p style="color:var(--muted);font-size:13px;margin:0">It is saved to the drinks list for both stores, ready for future deliveries. Works without signal too.</p>',
     '<button class="btn ghost" onclick="' + (fromPicker ? 'openPicker()' : 'closeSheet()') + '">Cancel</button><button class="btn primary" onclick="saveNewDrink(' + (fromPicker ? 'true' : 'false') + ')">' + (fromPicker ? 'Add and use' : 'Add drink') + '</button>');
   ndCheck();
   setTimeout(function () { var el = $(pre ? '#nd_ppc' : '#nd_name'); if (el) el.focus(); }, 60);
@@ -981,7 +981,7 @@ function reviewForm() {
   var live = liveStock(), over = [];
   if (f.type !== 'delivery') lines.forEach(function (l) { if (pcsOf(l.drinkId, l.crates, l.pieces) > (live[f.setId + '|' + l.drinkId] || 0)) over.push(drink(l.drinkId).name); });
 
-  var h = '<div class="kv"><span>Set</span><b>' + esc(setName(f.setId)) + '</b></div><div class="kv"><span>Date</span><b>' + esc(niceDate(f.date)) + '</b></div>';
+  var h = '<div class="kv"><span>Store</span><b>' + esc(setName(f.setId)) + '</b></div><div class="kv"><span>Date</span><b>' + esc(niceDate(f.date)) + '</b></div>';
   if (f.type === 'delivery') h += '<div class="kv"><span>Van</span><b>' + esc(f.van) + '</b></div><div class="kv"><span>Driver</span><b>' + esc(f.driver) + (f.phone ? '<br>' + esc(f.phone) : '') + '</b></div>';
   if (f.type === 'supply') h += '<div class="kv"><span>Customer</span><b>' + esc(f.customer) + '</b></div>';
   if (f.type === 'broken' && f.reason) h += '<div class="kv"><span>Reason</span><b>' + esc(f.reason) + '</b></div>';
