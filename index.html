@@ -1,17 +1,10 @@
 <!DOCTYPE html>
 <html>
 <head>
+<base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>KJC Drinks Supply</title>
-<meta name="theme-color" content="#0f4c81">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="KJC Drinks">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="config.js"></script>
-
 <style>
   :root{
     --brand:#0f4c81; --brand-dark:#0b3a63; --brand-soft:#e7f0f9;
@@ -86,6 +79,8 @@
   .mv{display:grid;grid-template-columns:1fr auto;gap:2px 10px}
   .mv .nm{font-weight:700}
   .mv .left{font-weight:800;text-align:right}
+  .mv .left .lbl{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .tag.muted{color:var(--muted);font-weight:500}
   .mv .nums{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px;font-size:13px;margin-top:4px}
   .tag{padding:3px 8px;border-radius:8px;background:var(--bg);font-weight:600}
   .tag.in{color:var(--in)} .tag.out{color:var(--ok)} .tag.brk{color:var(--out)}
@@ -638,7 +633,7 @@ function navHtml() {
   return '<nav class="nav"><div class="nav-in">' + b('stock', '📦', 'Stock') + b('today', '📅', 'Today') +
     '<button class="add" onclick="openNew()"><span class="i">+</span>New</button>' + b('history', '🧾', 'History') + '</div></nav>';
 }
-function go(v) { st.view = v; st.other = null; st.otherDate = null; render(); window.scrollTo(0, 0); }
+function go(v) { st.view = v; st.other = null; st.otherDate = null; st.histDate = null; st.histOther = null; render(); window.scrollTo(0, 0); }
 
 function renderMain() {
   var m = $('#main');
@@ -727,18 +722,50 @@ function todayHtml() {
     h += '<div class="setsum"><div class="hd"><b>' + esc(setName(sid)) + '</b><small>' + S.vans + ' van' + (S.vans === 1 ? '' : 's') + ' · ' + S.supplies + ' suppl' + (S.supplies === 1 ? 'y' : 'ies') + '</small></div>' +
       '<div class="stats">' + box('in', T.i, 'in') + box('out', T.u, 'out') + box('brk', T.b, 'broken') + '</div></div>';
   });
-  var S = day.sets[st.set];
+  var S = day.sets[st.set] || { lines: {} };
+  // stock left at the END of the chosen date, for every drink (today: stock now)
+  var leftMap = isToday ? liveStock() : (day.left || {});
+  var leftOf = function (k) { return leftMap[st.set + '|' + k] || 0; };
+  var mode = st.todayMode || 'moved';
+  var moved = Object.keys(S.lines);
+  var chip = function (m, label, n) { return '<button class="chip' + (mode === m ? ' on' : '') + '" onclick="st.todayMode=\'' + m + '\';renderMain()">' + label + (n === null ? '' : '<span class="n">' + n + '</span>') + '</button>'; };
+  h += '<div class="chips" style="margin-top:6px">' + chip('moved', 'Moved on this day', moved.length) + chip('all', 'All drinks', null) + '</div>';
+  var endLabel = isToday ? 'Left now' : 'Left at end of day';
+  if (mode === 'all') {
+    h += '<h2>' + (isToday ? 'Stock now' : 'Stock at end of ' + esc(niceDate(day.date))) + ' · ' + esc(setName(st.set)) + '</h2>';
+    h += '<input class="search" id="tsearch" placeholder="🔍  Find a drink…" value="' + esc(st.todaySearch || '') + '" oninput="st.todaySearch=this.value;drawTodayAll()">';
+    h += '<div class="list" id="todayall">' + todayAllHtml(S, leftOf, endLabel) + '</div>';
+    return h;
+  }
   h += '<h2>Drinks moved · ' + esc(setName(st.set)) + '</h2>';
-  var keys = S ? Object.keys(S.lines).sort(function (a, b) { return drink(a).name < drink(b).name ? -1 : 1; }) : [];
+  var keys = moved.sort(function (a, b) { return drink(a).name < drink(b).name ? -1 : 1; });
   if (!keys.length) return h + '<div class="card empty">Nothing in or out ' + (isToday ? 'yet today' : 'on this day') + '.</div>';
-  h += '<div class="list">';
-  keys.forEach(function (k) {
-    var L = S.lines[k], left = L.left || 0, stt = statusOf(left, k);
-    h += '<div class="card mv"><div class="nm">' + esc(drink(k).name) + '</div><div class="left">' + esc(q(left, k)) + ' left <span class="badge ' + stt + '">' + stt + '</span></div><div class="nums">' +
-      (L.i ? '<span class="tag in">In ' + esc(q(L.i, k)) + '</span>' : '') + (L.u ? '<span class="tag out">Out ' + esc(q(L.u, k)) + '</span>' : '') +
-      (L.b ? '<span class="tag brk">Broken ' + esc(q(L.b, k)) + '</span>' : '') + '</div></div>';
-  });
-  return h + '</div>';
+  h += '<div class="list">' + keys.map(function (k) { return dayCardHtml(k, S.lines[k], leftOf(k), endLabel); }).join('') + '</div>';
+  return h;
+}
+/** One drink on the Today screen: start of day → in / out / broken → left at the end of that date. */
+function dayCardHtml(k, L, left, endLabel) {
+  L = L || { i: 0, u: 0, b: 0 };
+  var start = left - L.i + L.u + L.b, stt = statusOf(left, k), movedAny = L.i || L.u || L.b;
+  return '<div class="card mv"><div class="nm">' + esc(drink(k).name) + '</div>' +
+    '<div class="left"><small class="lbl">' + endLabel + '</small>' + esc(q(left, k)) + ' <span class="badge ' + stt + '">' + stt + '</span></div><div class="nums">' +
+    (movedAny ? '<span class="tag">Start ' + esc(q(start, k)) + '</span>' : '<span class="tag muted">No movement</span>') +
+    (L.i ? '<span class="tag in">In +' + esc(q(L.i, k)) + '</span>' : '') + (L.u ? '<span class="tag out">Out −' + esc(q(L.u, k)) + '</span>' : '') +
+    (L.b ? '<span class="tag brk">Broken −' + esc(q(L.b, k)) + '</span>' : '') + '</div></div>';
+}
+function todayAllHtml(S, leftOf, endLabel) {
+  var s = String(st.todaySearch || '').trim().toUpperCase();
+  var list = allDrinks().filter(function (d) { return !s || d.name.toUpperCase().indexOf(s) >= 0; })
+    .sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+  if (!list.length) return '<div class="empty">No drink found.</div>';
+  return list.map(function (d) { return dayCardHtml(d.id, S.lines[d.id], leftOf(d.id), endLabel); }).join('');
+}
+function drawTodayAll() {
+  var isToday = !st.otherDate || st.otherDate === st.data.today;
+  var day = isToday ? liveDay() : st.other;
+  if (!day || day.error) return;
+  var leftMap = isToday ? liveStock() : (day.left || {});
+  $('#todayall').innerHTML = todayAllHtml(day.sets[st.set] || { lines: {} }, function (k) { return leftMap[st.set + '|' + k] || 0; }, isToday ? 'Left now' : 'Left at end of day');
 }
 function pickDay(v) {
   if (!v || v === st.data.today) { st.otherDate = null; st.other = null; return renderMain(); }
@@ -760,11 +787,43 @@ function allHistory() {
   (st.data.history || []).forEach(function (e) { if (!seen[e.id]) list.push(e); });
   return list.sort(function (a, b) { return (b.date + (b.time || '') + b.id) < (a.date + (a.time || '') + a.id) ? -1 : 1; });
 }
+function addDays(ymd, n) {
+  var p = ymd.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2] + n);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+/** The phone keeps the last 14 days; older dates are fetched from the sheet. */
+function recentSince() { return addDays(st.data.today || todayYmd(), -14); }
+function pickHistDate(v) {
+  st.histDate = v || null; st.histOther = null;
+  if (!v || v >= recentSince()) return renderMain();
+  renderMain();
+  call('getHistory', st.token, v, v).then(function (list) { if (st.histDate === v) { st.histOther = { date: v, list: list }; renderMain(); } })
+    .catch(function (e) { if (isSession(e)) return expired(); if (st.histDate === v) { st.histOther = { date: v, error: 'Needs signal to look at dates older than 14 days.' }; renderMain(); } });
+}
 function historyHtml() {
   var chip = function (f, label) { return '<button class="chip' + (st.hist === f ? ' on' : '') + '" onclick="st.hist=\'' + f + '\';renderMain()">' + label + '</button>'; };
-  var h = '<div class="chips">' + chip('all', 'All') + chip('delivery', '🚚 Vans in') + chip('supply', '🛒 Supplies out') + chip('broken', '💔 Broken') + '</div>';
-  var list = allHistory().filter(function (e) { return e.setId === st.set && (st.hist === 'all' || e.type === st.hist); });
-  if (!list.length) return h + '<div class="empty">Nothing recorded in the last 14 days.</div>';
+  var hd = st.histDate;
+  var h = '<div class="daybar"><input type="date" id="histpick" value="' + esc(hd || '') + '" max="' + esc(todayYmd()) + '" onchange="pickHistDate(this.value)">' +
+    (hd ? '<button onclick="pickHistDate(\'\')">All dates</button>' : '') + '</div>';
+  h += '<div class="chips">' + chip('all', 'All') + chip('delivery', '🚚 Vans in') + chip('supply', '🛒 Supplies out') + chip('broken', '💔 Broken') + '</div>';
+  var source;
+  if (!hd) source = allHistory();
+  else if (hd >= recentSince()) source = allHistory().filter(function (e) { return e.date === hd; });
+  else {
+    if (!st.histOther) return h + '<div class="empty"><span class="spin"></span> Getting ' + esc(niceDate(hd)) + '…</div>';
+    if (st.histOther.error) return h + '<div class="empty">' + esc(st.histOther.error) + '</div>';
+    var seen = {}, mine = allHistory().filter(function (e) { return e.date === hd && e.pending; });
+    mine.forEach(function (e) { seen[e.id] = 1; });
+    source = mine.concat(st.histOther.list.filter(function (e) { return !seen[e.id]; }));
+  }
+  var list = source.filter(function (e) { return e.setId === st.set && (st.hist === 'all' || e.type === st.hist); });
+  if (!list.length) return h + '<div class="empty">' + (hd ? 'Nothing recorded on ' + esc(niceDate(hd)) + '.' : 'Nothing recorded in the last 14 days.') + '</div>';
+  if (hd) {
+    var n = { delivery: 0, supply: 0, broken: 0 };
+    list.forEach(function (e) { n[e.type]++; });
+    h += '<p style="color:var(--muted);font-size:13px;margin:10px 2px 0">' + list.length + ' entr' + (list.length === 1 ? 'y' : 'ies') +
+      ' · ' + n.delivery + ' van' + (n.delivery === 1 ? '' : 's') + ' in · ' + n.supply + ' suppl' + (n.supply === 1 ? 'y' : 'ies') + ' out · ' + n.broken + ' broken</p>';
+  }
   var day = null;
   list.forEach(function (e) {
     if (e.date !== day) { day = e.date; h += '<h2>' + esc(niceDate(day)) + '</h2>'; }
