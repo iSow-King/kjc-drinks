@@ -403,7 +403,28 @@ function installHtml() {
 }
 function doInstall() { if (!installPrompt) return; installPrompt.prompt(); installPrompt.userChoice.then(function () { installPrompt = null; renderLogin(); }); }
 
+/** On GitHub Pages: make sure config.js (the sheet link), the manifest and the icon are loaded,
+ *  even if this is the Apps Script copy of the file, so one Index.html works in both places. */
+function loadSiteExtras(done) {
+  var head = document.head;
+  var add = function (tag, attrs) { var el = document.createElement(tag); Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); }); head.appendChild(el); return el; };
+  if (!document.querySelector('link[rel="manifest"]')) {
+    add('link', { rel: 'manifest', href: 'manifest.webmanifest' });
+    add('link', { rel: 'icon', href: 'icon-192.png' });
+    add('link', { rel: 'apple-touch-icon', href: 'apple-touch-icon.png' });
+    add('meta', { name: 'theme-color', content: '#0f4c81' });
+  }
+  if (API_URL || window.__kjcConfigTried) return done();
+  window.__kjcConfigTried = true;
+  var sc = add('script', { src: 'config.js' });   // no cache-buster: offline, the phone's saved copy answers
+  sc.onload = sc.onerror = function () {
+    API_URL = (typeof window.KJC_API === 'string' && /^https:\/\/script\.google(usercontent)?\.com\//.test(window.KJC_API.trim())) ? window.KJC_API.trim() : null;
+    done();
+  };
+}
+
 function boot() {
+  if (!IN_GAS && !API_URL && !window.__kjcConfigTried) return loadSiteExtras(boot);
   setupInstalledApp();
   if (!IN_GAS && !API_URL) {
     $('#app').innerHTML = '<div class="login"><div class="brand"><div class="logo">KJC</div><b>KJC Drinks Supply</b></div><div class="box"><h3>Almost ready</h3>' +
