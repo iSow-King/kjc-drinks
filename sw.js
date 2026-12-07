@@ -1,6 +1,6 @@
 // KJC Drinks Supply — keeps the app on the phone so it opens without signal.
 // Calls to Google (the sheet) are never cached here; the app queues entries itself.
-const CACHE = 'kjc-2026-11-27a';
+const CACHE = 'kjc-2026-12-07a';
 const FILES = ['./', './index.html', './config.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
